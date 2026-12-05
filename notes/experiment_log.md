@@ -64,10 +64,34 @@ Not: Her değer için sadece 30 seri var; 0.1 civarındaki farklar gürültü ol
 - **Yorum:** Kısa vadede trend doğru. **Güçlü trendi uzun vadede küçümsüyor** (drift = 0.2'de 30 adımda ~%60'ı); Chronos makalesindeki gözlemle uyumlu. **Trend yokken küçük bir yukarı trend uyduruyor** (≈ 0.04): olası "desen halüsinasyonu", ama 30 seriyle gürültü de olabilir.
 - **Sonraki adım:** Seri sayısını artır, birden fazla seed ile belirsizlik aralığı ver.
 
+## Deneme 6 – exp6_probe – probing: model ρ'yu içeride biliyor mu?
+- **Soru:** Davranışta ρ = 0.9 ile random walk'u ayıramayan model, içeride ayırt edebiliyor mu?
+- **Yöntem:** Standardize edilmiş AR(1) serileri. Encoder'ın her katmanında token ortalaması alınmış hidden state üzerine lineer probe, 5-katlı çapraz doğrulama.
+  - A) ρ ~ U(0, 1), 600 seri → ridge regresyon (R²)
+  - B) ρ = 0.9 vs 1.0, 2 × 300 seri → logistic regresyon (doğruluk)
+- **Kontroller:** karışık etiket (Hewitt & Liang), embedding katmanı, rastgele ağırlıklı aynı mimari, veri tavanı (ham veriden klasik AR(1) tahmini).
+- **Sonuç:**
+  | | R² (ρ) | Doğruluk 0.9 / 1 |
+  |---|---|---|
+  | Embedding | 0.00 | 0.55 |
+  | Katman 1 | 0.90 ± 0.02 | 0.957 ± 0.02 |
+  | Katman 2 | 0.92 ± 0.01 | 0.957 ± 0.02 |
+  | Katman 3 | 0.93 ± 0.01 | 0.955 ± 0.02 |
+  | Katman 4 | 0.94 ± 0.00 | 0.957 ± 0.02 |
+  | Karışık etiket (tüm katmanlar) | ≈ −0.02 | ≈ 0.46–0.50 |
+  | Rastgele ağırlıklı model (tüm katmanlar) | ≈ −0.01 | ≈ 0.54 |
+  | Veri tavanı (klasik AR(1)) | – | 0.955 ± 0.02 |
+  | Şans | – | 0.50 |
+- **Yorum:** Eğitilmiş Chronos'un encoder'ı ρ = 0.9 ile random walk'u **klasik istatistiksel tahmin kadar iyi** (veri tavanında) ayırt ediyor, bunu **ilk katmanda** yapıyor. Kontrollerin hepsi şans seviyesinde: bilgi probe'un ezberinden ya da mimariden değil, **eğitimden** geliyor. Buna karşın davranışta (Deneme 3) model ρ = 0.9'u neredeyse random walk gibi tahmin ediyor.
+  **→ Chronos yavaş mean reversion'ı içeride biliyor ama tahminde kullanmıyor (okunabilir ≠ kullanılır).**
+- **Sınırlama:** Probe yalnızca encoder'a bakıyor. Tahmini decoder üretiyor; bilgi decoder'a aktarılırken kayboluyor ya da decoder onu görmezden geliyor olabilir.
+- **Sonraki adım (Sunum II):** Causal test. (a) Encoder çıktısında ρ yönüne steering (Wiliński vd.) ve amnesic silme (INLP, Elazar vd.); kontrol: rastgele yön. (b) Decoder'da ρ okunabiliyor mu? Bilginin nerede kaybolduğunu bulmak.
+
 ---
 
 ## Genel özet (Sunum I için)
 - Chronos Tiny **hızlı mean reversion'ı, orta oynaklığı ve zayıf trendi** doğru tahmin ediyor.
 - Üç sistematik hata: (1) **yavaş mean reversion'ı random walk sanıyor**, (2) **yüksek oynaklıkta riski küçümsüyor**, (3) **güçlü trendi uzun vadede küçümsüyor.**
 - Deneme 1–3 zinciri gösterdi ki (1) tokenizasyon kaynaklı değil.
-- Sıradaki soru: Bu kavramlar modelin **içinde** temsil ediliyor ama kullanılmıyor mu?
+- **Deneme 6 (probe):** Model ρ = 0.9 ile random walk'u içeride veri tavanında (%95.7) ayırt ediyor; kontroller şans seviyesinde. **Bilgi encoder'da var, tahmine yansımıyor.**
+- Sıradaki soru (causal): Bu bilgi tahmine neden yansımıyor, nerede kayboluyor, ve müdahale ile kullanılır hâle getirilebilir mi?
