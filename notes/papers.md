@@ -1,5 +1,6 @@
 # Makale notları
 
+
 ## 1. Chronos: Learning the Language of Time Series (Ansari vd., 2024) – arXiv:2403.07815
 - **Fikir:** Zaman serisini token'a çevirip T5 dil modelini "sonraki token" görevine eğitmek.
 - **Tokenization:** Önce mean scaling (seri, geçmiş değerlerin ortalama mutlak değeri s'ye bölünür), sonra [−15, +15] aralığı 4094 eşit bin'e bölünür (quantization).
