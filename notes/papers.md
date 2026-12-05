@@ -41,5 +41,32 @@
   - Kayan pencere patching tek katmana göre daha belirgin sonuç veriyor, ama yorumu farklı.
 - **Projeye bağlantı:** Clean = ρ = 0.5 serisi, corrupted = aynı seviye ve σ'da ρ = 0.95 serisi (STR'nin zaman serisi karşılığı, gürültü ekleme değil). Metrik: reversion slope.
 
+## 5. Exploring Representations and Interventions in TSFMs (Wiliński vd., ICML 2025) – arXiv:2409.12915
+- **Bize en yakın önceki çalışma:** Chronos'un **encoder**'ında probing + steering yapmışlar.
+- **CKA:** Katmanlar arası benzerlik. Büyük modellerde blok halinde birbirine benzeyen (gereksiz) katmanlar var → block-wise pruning ile hız kazancı. Chronos-T5-Tiny'nin encoder'ı sadece **4 katman** (Şekil 6).
+- **Probe:** Sabit vs sinüs, artan vs azalan trend gibi kavramlar lineer olarak ayrılabiliyor; ayrılabilirlik belirli katmanlarda ortaya çıkıyor (LDR ile ölçülüyor).
+- **Steering:** Steering vektörü = iki sınıfın medyan aktivasyon farkı (M_sinüs − M_sabit). Çıkarımda h ← h + λS. Sabit seriye trend ve periyodiklik eklemeyi başarmışlar; vektörler toplanabiliyor.
+  - Tüm token'lara uygulamak şart (tek token'a uygulamak yetmiyor).
+  - Ortalama vs medyan fark etmiyor.
+  - **Chronos için λ ≈ 0.1** gerekmiş (MOMENT'te λ = 1).
+- **Projeye bağlantı:** Aynı yöntemle bir **mean reversion yönü** çıkar: S = medyan(ρ = 0.5 serileri) − medyan(ρ = 0.95 serileri). ρ = 0.95 serisine λS ekle → tahmin ortalamaya daha hızlı dönmeye başlıyor mu? Bu bizim steering/causal testimiz. Kontrol: aynı büyüklükte rastgele yön.
+
+## 6. Designing and Interpreting Probes with Control Tasks (Hewitt & Liang, 2019) – arXiv:1909.03368
+- **Soru:** Probe yüksek doğruluk alıyorsa bu temsilin bilgiyi içerdiğini mi, yoksa probe'un görevi kendi kendine öğrendiğini mi gösterir?
+- **Control task:** Her kelime türüne **rastgele** bir etiket ata. Bu görev sadece probe ezberleyerek öğrenebilir.
+- **Selectivity = gerçek görev doğruluğu − control task doğruluğu.** İyi probe: yüksek doğruluk + düşük control doğruluğu.
+- **Bulgular:** MLP probe'lar çok güçlü, rastgele etiketleri bile öğreniyor (selectivity ≈ 4.5); **lineer probe'lar çok daha seçici** (≈ 26). Dropout seçiciliği artırmıyor; küçük gizli boyut, az eğitim verisi ve weight decay artırıyor. Katman karşılaştırmasında sadece doğruluğa bakmak yanıltıcı olabilir.
+- **Projeye bağlantı:** Lineer probe (ridge regression) kullan. Kontrol: (1) ρ etiketlerini karıştır, (2) rastgele ağırlıklı (eğitilmemiş) Chronos. Raporla: R² (gerçek) − R² (kontrol).
+
+## 7. Universal Redundancies in Time Series Foundation Models (Bao vd., ICML 2026) – arXiv:2602.01605
+- **Ablation makalesi:** Zero-ablation (bileşenin residual stream'e katkısını 0 yapmak) ile Chronos, Chronos-Bolt, Chronos-2, TimesFM, Toto, Moirai incelenmiş.
+- **Bulgular:**
+  - **İlk ve son katmanlar kritik, orta katmanlar büyük ölçüde gereksiz.** Başlıkların ~%28'i kesilince performans ≤ %6 düşüyor.
+  - Direct logit attribution: İlk katmanlar "spurious lines of thought" (yanlış tahmin yolları) üretiyor, son katman toparlıyor.
+  - **Sharp (düşük entropili) head'ler** context parroting'den (bağlamdaki deseni kopyalama) sorumlu; tek bir sharp head kesilince tahmin yapısı bozulabiliyor. Diffuse head'ler gereksiz.
+  - Bilinen başarısızlık modları: context parroting, seasonality bias ve **mean regression** (sabit bir ortalama tahmin etmek).
+  - Not: Herkese açık Chronos ağırlıkları GIFT-Eval verisini de görmüş.
+- **Projeye bağlantı:** Hocanın ablation fikri. Ama biz genel hatayı değil, **reversion slope'u** ölçeceğiz: hangi katman/head kapanınca mean reversion bozuluyor? Tiny modelde sadece birkaç katman olduğu için katman yerine head düzeyinde ablation daha bilgilendirici olabilir. Zero-ablation'ın yanında mean-ablation'ı da kontrol olarak dene.
+
 ## Sunumdaki hikâye
 Chronos fiyat serilerini token'a çevirip tahmin ediyor, ama tokenizasyonun hassasiyet kaybı var (Deneme 1-2). Internal Semantics, mean reversion / trend / oynaklık bilgisinin içeride **okunabildiğini** gösterdi ama kullanıldığını test etmedi. Amnesic Probing "okunabilir ≠ kullanılır" olduğunu gösterip silme yöntemini verdi; patching makalesi causal testin doğru yapılışını anlattı. Ben bu yöntemleri Chronos'a uygulayıp bu bilgilerin tahminde gerçekten kullanılıp kullanılmadığını test ediyorum.
