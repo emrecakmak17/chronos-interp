@@ -1,0 +1,165 @@
+{
+  "config": {
+    "exp_name": "exp14_real_data",
+    "model": "amazon/chronos-t5-tiny",
+    "device": "cpu",
+    "tickers": [
+      "SPY",
+      "AAPL",
+      "XU100.IS",
+      "EURUSD=X",
+      "^VIX"
+    ],
+    "start": "2012-01-01",
+    "end": "2025-12-01",
+    "context_length": 200,
+    "horizon": 10,
+    "n_windows": 60,
+    "n_reference": 60,
+    "num_samples": 30,
+    "predict_batch": 20,
+    "conditions": [
+      [
+        "normal",
+        null
+      ],
+      [
+        "k0h2 mean",
+        [
+          0,
+          2,
+          "mean"
+        ]
+      ],
+      [
+        "k0h2 zero",
+        [
+          0,
+          2,
+          "zero"
+        ]
+      ],
+      [
+        "k0h1 mean (kontrol)",
+        [
+          0,
+          1,
+          "mean"
+        ]
+      ]
+    ],
+    "seed": 0
+  },
+  "results": {
+    "SPY": {
+      "normal": {
+        "rel_error": 0.9641082484836438,
+        "coverage": 0.74,
+        "pull_to_mean": -0.06729045663701823
+      },
+      "k0h2 mean": {
+        "rel_error": 1.0657721274715977,
+        "coverage": 0.535,
+        "pull_to_mean": 0.010171774164201229
+      },
+      "k0h2 zero": {
+        "rel_error": 1.2568175614016148,
+        "coverage": 0.41333333333333333,
+        "pull_to_mean": -0.11200543683132975
+      },
+      "k0h1 mean (kontrol)": {
+        "rel_error": 0.9545658425554193,
+        "coverage": 0.75,
+        "pull_to_mean": -0.07537313554203277
+      }
+    },
+    "AAPL": {
+      "normal": {
+        "rel_error": 1.0822767185535656,
+        "coverage": 0.7316666666666667,
+        "pull_to_mean": -0.06629826997248978
+      },
+      "k0h2 mean": {
+        "rel_error": 1.0707080859287026,
+        "coverage": 0.5833333333333334,
+        "pull_to_mean": -0.004526323925006815
+      },
+      "k0h2 zero": {
+        "rel_error": 1.11335108080638,
+        "coverage": 0.43333333333333335,
+        "pull_to_mean": -0.055975835767504235
+      },
+      "k0h1 mean (kontrol)": {
+        "rel_error": 1.0254862138328331,
+        "coverage": 0.705,
+        "pull_to_mean": -0.06719634222711632
+      }
+    },
+    "XU100.IS": {
+      "normal": {
+        "rel_error": 0.9952687540707809,
+        "coverage": 0.7183333333333334,
+        "pull_to_mean": -0.042742915271056
+      },
+      "k0h2 mean": {
+        "rel_error": 1.2606456232467793,
+        "coverage": 0.5416666666666666,
+        "pull_to_mean": -0.08587155257278184
+      },
+      "k0h2 zero": {
+        "rel_error": 1.1336917759613827,
+        "coverage": 0.5333333333333333,
+        "pull_to_mean": -0.039034810894217314
+      },
+      "k0h1 mean (kontrol)": {
+        "rel_error": 1.0330850435534067,
+        "coverage": 0.7016666666666667,
+        "pull_to_mean": -0.02259908598160992
+      }
+    },
+    "EURUSD=X": {
+      "normal": {
+        "rel_error": 1.0732196797613296,
+        "coverage": 0.7033333333333334,
+        "pull_to_mean": -0.061484582704619255
+      },
+      "k0h2 mean": {
+        "rel_error": 1.0402366087319987,
+        "coverage": 0.6116666666666667,
+        "pull_to_mean": 0.020337563509258288
+      },
+      "k0h2 zero": {
+        "rel_error": 1.2952690213576867,
+        "coverage": 0.42833333333333334,
+        "pull_to_mean": -0.17429119649892938
+      },
+      "k0h1 mean (kontrol)": {
+        "rel_error": 1.1391339127493172,
+        "coverage": 0.705,
+        "pull_to_mean": -0.16368608414937197
+      }
+    },
+    "^VIX": {
+      "normal": {
+        "rel_error": 1.0777300834765378,
+        "coverage": 0.695,
+        "pull_to_mean": -0.023391570345975853
+      },
+      "k0h2 mean": {
+        "rel_error": 1.0879037235091817,
+        "coverage": 0.5133333333333333,
+        "pull_to_mean": 0.0012532432377519586
+      },
+      "k0h2 zero": {
+        "rel_error": 1.1542440136855412,
+        "coverage": 0.5433333333333333,
+        "pull_to_mean": 0.06873982846824353
+      },
+      "k0h1 mean (kontrol)": {
+        "rel_error": 1.0461024914258745,
+        "coverage": 0.7066666666666667,
+        "pull_to_mean": 0.09679852292031287
+      }
+    }
+  }
+}
