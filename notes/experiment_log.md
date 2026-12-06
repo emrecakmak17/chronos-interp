@@ -115,6 +115,41 @@ Not: Her değer için sadece 30 seri var; 0.1 civarındaki farklar gürültü ol
 - **Sınırlamalar:** Tek seed, 100 seri; λ = 0'daki taban (0.51 / 0.37) Deneme 3'ten (0.70 / 0.62) farklı → örnekleme belirsizliği büyük, birden fazla seed ile güven aralığı gerekiyor. INLP havuzlanmış temsil üzerinde öğrenildi; token düzeyinde ya da doğrusal olmayan ρ bilgisi kalmış olabilir.
 - **Sonraki adım:** Birden fazla seed; token düzeyinde INLP; decoder'da ρ'nun okunabilirliği.
 
+## Deneme 8 – exp8_probe_volatility – probing: model oynaklığı (σ) içeride biliyor mu?
+- **Hipotez:** Deneme 4'te model yüksek σ'da tahmin aralığını dar tutuyor (σ = 4'te gerçek riskin %66'sı). Ya σ'yı içeride ayırt edemiyor, ya da ρ'daki gibi biliyor ama kullanmıyor.
+- **Değişiklik:** Deneme 6 protokolü, kavram σ. Random walk, seviye 100, **standardizasyon yok** (standardizasyon σ bilgisini silerdi). A) log σ regresyonu, σ ~ log-uniform(0.25, 4), 600 seri. B) σ = 2 vs 4 sınıflandırma, 300 + 300 seri. Kontroller: karışık etiket, embedding, **rastgele ağırlıklı model**, veri tavanı (farkların std'si).
+- **Sonuç:**
+  | katman | R² eğitilmiş | R² rastgele ağırlık | doğruluk eğitilmiş | doğruluk rastgele ağırlık |
+  |---|---|---|---|---|
+  | embedding | 0.745 | 0.741 | 0.763 | 0.750 |
+  | katman 1 | 0.961 | 0.741 | 0.962 | 0.750 |
+  | katman 2 | 0.982 | 0.741 | 0.987 | 0.750 |
+  | katman 3 | 0.981 | 0.741 | 0.988 | 0.750 |
+  | katman 4 | 0.982 | 0.741 | **0.995** | 0.748 |
+  Veri tavanı: R² 0.996, doğruluk 1.000. Karışık etiket: R² ≈ −0.02, doğruluk 0.45–0.48.
+- **Yorum:**
+  - Rastgele ağırlıklı model bile log σ'yı R² 0.74 ile okuyor: standardize edilmemiş seride oynak seri daha çok farklı token'a düşüyor, bu token çeşitliliği öğrenme olmadan da ortalama vektöre yansıyor. **Bu yüzden asıl ölçü fark:** eğitilmiş encoder katmanları R²'yi 0.74 → 0.98, doğruluğu 0.75 → 0.995'e çıkarıyor. Bu artış öğrenilmiş bir temsil.
+  - σ = 2 ile 4 içeride neredeyse kusursuz ayrılıyor, ama davranışta σ = 4'te aralık %34 dar. **Deneme 6 ile aynı tablo:** bilgi encoder'da var, tahmine tam yansımıyor.
+- **Sınırlama:** Tek seed. Doğrusal probe; davranıştaki darlığın nedeni decoder'da ya da kuantizasyon aralığının ([-15, 15]) kuyrukları kesmesinde olabilir.
+
+## Deneme 9 – exp9_probe_trend – probing: model trendi (drift) içeride biliyor mu?
+- **Hipotez:** Deneme 5'te model güçlü trendi küçümsüyor (drift 0.2 → 0.12) ve trend yokken küçük bir trend uyduruyor (0.04). İçeride drift okunabiliyor mu?
+- **Değişiklik:** Aynı protokol, kavram drift. σ = 1, seviye 100, standardizasyon yok. A) drift ~ U(0, 0.25) regresyonu. B) drift = 0 vs 0.1. Veri tavanı: farkların ortalaması (drift'in en iyi klasik tahmini).
+- **Sonuç:**
+  | katman | R² eğitilmiş | R² rastgele ağırlık | doğruluk eğitilmiş | doğruluk rastgele ağırlık |
+  |---|---|---|---|---|
+  | embedding | 0.318 | 0.305 | 0.597 | 0.593 |
+  | katman 1 | 0.425 | 0.305 | 0.718 | 0.593 |
+  | katman 2 | **0.478** | 0.305 | **0.727** | 0.593 |
+  | katman 3 | 0.469 | 0.305 | 0.710 | 0.593 |
+  | katman 4 | 0.456 | 0.305 | 0.702 | 0.593 |
+  Veri tavanı: R² 0.527, doğruluk 0.763. Karışık etiket: R² ≈ −0.02, doğruluk 0.46–0.52.
+- **Yorum:**
+  - Veri tavanı düşük: 200 adımlık σ = 1 seride drift tahmininin standart hatası ≈ 1/√199 ≈ 0.07, yani drift = 0 ile 0.1 veriden bile ancak %76 ayrılabiliyor. Trend, doğası gereği gürültülü bir kavram.
+  - Eğitilmiş encoder rastgele modelin üstüne çıkıyor (0.59 → 0.73) ve tavanın yakınına geliyor (%95'i). Yani model, verinin izin verdiği kadar trendi temsil ediyor. En iyi katman 2; sonra hafif düşüş.
+  - Davranışla ilişkisi: drift'e dair belirsizlik büyük olduğu için tahmini sıfıra doğru çekmek kısmen makul (shrinkage). Ama drift = 0.2 (≈ 3 standart hata) veriden açıkça okunabilirken 0.12'ye çekilmesi bundan fazlası; bu kısım yine "biliyor ama tam kullanmıyor" ile tutarlı.
+- **Sınırlama:** Tek seed. Trend için causal test (steering) yapılmadı.
+
 ---
 
 ## Genel özet (Sunum I için)
@@ -123,4 +158,5 @@ Not: Her değer için sadece 30 seri var; 0.1 civarındaki farklar gürültü ol
 - Deneme 1–3 zinciri gösterdi ki (1) tokenizasyon kaynaklı değil.
 - **Deneme 6 (probe):** Model ρ = 0.9 ile random walk'u içeride veri tavanında (%95.7) ayırt ediyor; kontroller şans seviyesinde. **Bilgi encoder'da var, tahmine yansımıyor.**
 - **Deneme 7 (causal):** ρ yönünü güçlendirmek (steering) tahmini teoriye doğru düzeltiyor, rastgele yön etkisiz → yön tahmini değiştirmeye **yeterli**. ρ'yu silmek ise davranışı bozmuyor → model normalde bu yöne **muhtaç değil**.
-- Sıradaki soru: Model normalde mean reversion için hangi bilgiyi kullanıyor, ve sonuçlar seed'ler arasında sağlam mı?
+- **Deneme 8–9 (probe, diğer iki kavram):** σ encoder'da neredeyse kusursuz okunuyor (doğruluk 0.995, rastgele model 0.75). Drift verinin izin verdiği kadar okunuyor (0.73, tavan 0.76, rastgele model 0.59). **Üç kavramın üçü de encoder'da temsil ediliyor; üç davranış hatası da bilginin eksikliğinden değil, kullanımından kaynaklanıyor gibi.**
+- Sıradaki soru: Bilgi decoder'a giderken nerede kayboluyor; sonuçlar seed'ler arasında sağlam mı; σ ve trend için de steering işe yarıyor mu?
