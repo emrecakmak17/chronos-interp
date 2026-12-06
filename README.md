@@ -21,6 +21,7 @@ Model: `amazon/chronos-t5-tiny` (8M parametre, 4 encoder katmanı × 4 attention
 | 4. Concept erasure (termination) | Model bu bilgiye muhtaç mı? | INLP ile yönleri çıkarma | Rastgele yön çıkarma |
 | 5. Head ablation (bottom-up) | Hangi bileşen? | 16 encoder head'ini tek tek kapatma | mean ve zero ablation, 3 seed |
 | 6. Attention pattern | O bileşen neye bakıyor? | Attention ağırlıkları | Düzgün dağılım |
+| 7. Gerçek veri | O bileşen gerçek piyasada ne işe yarıyor? | 5 gerçek seride k0h2 ablation | Komşu head (k0h1) ablation |
 
 Adım 2–4 Representation Engineering'in (Zou vd., 2023) correlation / manipulation / termination çerçevesine karşılık geliyor.
 
@@ -32,6 +33,7 @@ Adım 2–4 Representation Engineering'in (Zou vd., 2023) correlation / manipula
   - **σ:** steering aralığı doğru genişliğe getiriyor (yeterli), bilgi çıkarılınca yüksek riskte aralık çöküyor (gerekli). Model σ'yu kullanıyor ama yetersiz ölçekliyor: 3.4×, teori 4× (Deneme 11).
   - Probe bu iki kavramı ayırt edemedi; ancak causal test ayırdı. **Okunabilmek, kullanılmak demek değil.**
 - **Mekanik:** Encoder'daki 16 head'den **katman 0, head 2** kapatılınca model ortalamaya teorideki hızla dönüyor (slope 0.59 → 0.35) ve oynaklığa daha güçlü tepki veriyor (3.36 → 4.39): iki hatanın ortak bir bileşeni (Deneme 12). Bu head son değere değil, **yakın komşularına** bakan yerel bir head (ortalama uzaklık 8 token); 16 head'de yerellik ile ablation etkisi korelasyonlu (Spearman 0.68–0.74, p < 0.005) (Deneme 13).
+- **Gerçek veri:** SPY, AAPL, BIST 100, EUR/USD ve VIX'te k0h2 kapatılınca %10–90 aralığının kapsaması %70–74'ten %51–61'e düşüyor (model aşırı emin); komşu head'i kapatmak etkisiz. Sentetik veride hataya katkı yapan head, gerçek veride **risk kalibrasyonu için gerekli** (Deneme 14).
 
 ## Dosyalar
 | Dosya | Deneme | Ne yapıyor |
@@ -44,23 +46,24 @@ Adım 2–4 Representation Engineering'in (Zou vd., 2023) correlation / manipula
 | `steer_volatility.py` | 11 | σ steering + INLP, 3 seed |
 | `head_ablation.py` | 12 | 16 encoder head'i için mean / zero ablation, 3 seed |
 | `attn_pattern.py` | 13 | Head'lerin attention deseni (yerellik, son değerlere odak, entropi) |
+| `real_data.py` | 14 | Gerçek piyasa verisinde (yfinance) k0h2 ablation: hata ve kapsama |
 
-Grafikler `results/figures/`, sayılar `results/` klasörüne kaydedilir. causal_seeds, steer_volatility, head_ablation ve attn_pattern, `causal.py`'deki fonksiyonları kullanır; aynı klasörde çalıştırılmalı.
+Grafikler `results/figures/`, sayılar `results/` klasörüne kaydedilir. causal_seeds, steer_volatility, head_ablation attn_pattern ve real_data, `causal.py` / `head_ablation.py`'deki fonksiyonları kullanır; aynı klasörde çalıştırılmalı.
 
 ## Çalıştırma
 1. `requirements.txt` içindeki paketleri kur (PyCharm: *Settings → Project → Python Interpreter*, ya da `pip install -r requirements.txt`).
 2. İlgili dosyayı çalıştır (PyCharm: sağ tık → Run). Ayarlar her dosyanın başındaki `CONFIG` sözlüğünde.
 
 ## Kayıtlar
-- [`notes/experiment_log.md`](notes/experiment_log.md): her denemenin hipotezi, değişikliği, sonucu, yorumu ve sınırlamaları (Deneme 1–13).
+- [`notes/experiment_log.md`](notes/experiment_log.md): her denemenin hipotezi, değişikliği, sonucu, yorumu ve sınırlamaları (Deneme 1–14).
 - [`notes/papers.md`](notes/papers.md): okunan 10 makalenin notları ve projeye bağlantıları.
 
 ## Sınırlamalar
-Küçük model (Tiny), sentetik veri, 3–5 seed. Müdahaleler encoder'da; decoder ve cross-attention henüz incelenmedi. Trend için causal test yapılmadı.
+Küçük model (Tiny); sentetik veride 3–5 seed, gerçek veride tek seed. Müdahaleler encoder'da; decoder ve cross-attention henüz incelenmedi. Trend için causal test yapılmadı.
 Deneme 13'teki yerellik bulgusu 16 head üzerinde bir korelasyon.
 
 ## Sonraki adımlar
-Global head'lerin ters etkisi · activation patching ile yerel → global bilgi akışı · decoder cross-attention ablation · gerçek fiyat verisinde tekrar.
+Global head'lerin ters etkisi · activation patching ile yerel → global bilgi akışı · decoder cross-attention ablation · gerçek veride çok seed · daha büyük Chronos modelleri.
 
 ## Kaynaklar
 1. Ansari vd. (2024). *Chronos: Learning the Language of Time Series.* TMLR. arXiv:2403.07815
