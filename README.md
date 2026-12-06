@@ -62,4 +62,20 @@ Deneme 13'teki yerellik bulgusu 16 head üzerinde bir korelasyon.
 ## Sonraki adımlar
 Global head'lerin ters etkisi · activation patching ile yerel → global bilgi akışı · decoder cross-attention ablation · gerçek fiyat verisinde tekrar.
 
+## Kaynaklar
+1. Ansari vd. (2024). *Chronos: Learning the Language of Time Series.* TMLR. arXiv:2403.07815
+2. Pandey vd. (2025). *On the Internal Semantics of Time-Series Foundation Models.* NeurIPS 2025 workshop. arXiv:2511.15324
+3. Wiliński vd. (2025). *Exploring Representations and Interventions in Time Series Foundation Models.* ICML 2025. arXiv:2409.12915
+4. Elazar, Ravfogel, Jacovi, Goldberg (2021). *Amnesic Probing.* TACL. arXiv:2006.00995
+5. Ravfogel vd. (2020). *Null It Out: Iterative Nullspace Projection (INLP).* ACL. arXiv:2004.07667
+6. Hewitt & Liang (2019). *Designing and Interpreting Probes with Control Tasks.* EMNLP. arXiv:1909.03368
+7. Zhang & Nanda (2024). *Towards Best Practices of Activation Patching.* ICLR. arXiv:2309.16042
+8. Makelov vd. (2024). *Is This the Subspace You Are Looking For?* ICLR. arXiv:2311.17030
+9. Bao vd. (2026). *Universal Redundancies in Time Series Foundation Models.* ICML 2026. arXiv:2602.01605
+10. Michel, Levy & Neubig (2019). *Are Sixteen Heads Really Better than One?* NeurIPS. arXiv:1905.10650
+11. Zou vd. (2023). *Representation Engineering: A Top-Down Approach to AI Transparency.* arXiv:2310.01405
+12. Meng vd. (2022). *Locating and Editing Factual Associations in GPT (ROME).* NeurIPS. arXiv:2202.05262
+
+Makalelerin notları ve projeye bağlantıları: [`notes/papers.md`](notes/papers.md).
+
 Kod iskeleti Claude (Anthropic) yardımıyla yazıldı; deney tasarımı, çalıştırma ve yorum bana ait.
