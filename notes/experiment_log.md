@@ -196,6 +196,26 @@ Not: Her değer için sadece 30 seri var; 0.1 civarındaki farklar gürültü ol
   - **ρ ile karşılaştırma:** ρ bilgisi okunuyor ama model ona muhtaç değil; σ bilgisi okunuyor ve model ona muhtaç. σ'daki hata "kullanmamak" değil, **yetersiz ölçeklemek** (σ4/σ1 = 3.4, teori 4).
 - **Sınırlama:** 3 seed. Müdahalesiz aralık oranları Deneme 4'ten ~0.1 farklı (σ = 4: 0.75 vs 0.66; farklı seriler, 30 vs 50 örnek yol). Bu yüzden karşılaştırmalar aynı deney içinde, eşleştirilmiş yapıldı.
 
+## Deneme 12 – exp12_head_ablation – hangi attention head ortalamaya dönüşü ve oynaklığı işliyor?
+- **Hipotez:** Şimdiye kadar representation düzeyindeydik. Mekanik soru: bu davranışı hangi bileşen üretiyor? Encoder'daki 16 head'i (4 katman × 4 head) tek tek kapatıp davranış değişimini ölç (Michel vd., 2019).
+- **Değişiklik:** Head çıktısı (SelfAttention.o'ya giren vektörün dilimi) forward_pre_hook ile değiştirildi. **mean ablation** (ana yöntem: head çıktısı referans serilerdeki ortalamasıyla değiştirilir) ve **zero ablation** (kontrol). Ölçümler: ρ = 0.9 reversion slope (h = 10, teori 0.35) ve aralık ölçeklemesi σ4/σ1 (h = 10, teori 4). İlk çalıştırma (12a): 2 seed, 60 seri, 30 örnek. Doğrulama (12b): 3 seed, 100 seri, 50 örnek; eşleştirilmiş fark ve seed'ler arası std.
+- **Sonuç (12b):** Müdahalesiz slope 0.594, ölçekleme 3.36. Gürültü (seed'ler arası): slope ±0.036, ölçekleme ±0.10.
+  | head | mean abl. Δslope | zero abl. Δslope | mean abl. Δölçekleme | zero abl. Δölçekleme |
+  |---|---|---|---|---|
+  | **katman 0, head 2** | **−0.158 ±0.01** | **−0.241 ±0.01** | **+1.028 ±0.26** | +0.228 ±0.09 |
+  | katman 1, head 2 | −0.107 ±0.04 | −0.075 ±0.01 | +0.091 | −0.482 |
+  | katman 2, head 2 | −0.085 ±0.01 | −0.119 ±0.02 | +0.215 | +0.058 |
+  | katman 0, head 3 | −0.013 | +0.001 | +0.274 | +0.960 |
+  | katman 2, head 0 | −0.034 | −0.062 | −0.284 | −0.196 |
+  Diğer head'lerde |Δslope| ≤ 0.085.
+- **Yorum:**
+  - **Katman 0, head 2 öne çıkıyor:** İki yöntemde, üç seed'de ve ilk çalıştırmada (12a: −0.14 / −0.20) aynı yönde. Etki, gürültünün 4–7 katı. Bu head kapatılınca model ortalamaya **daha hızlı** dönüyor: zero ablation'da slope 0.594 → 0.353, yani neredeyse tam teoride (0.35). Oynaklığa tepkisi de artıyor (mean ablation: ölçekleme 3.36 → 4.39, teori 4'ü bile aşıyor).
+  - **Yorum:** Bu head tahmini "kalıcılığa" çekiyor gibi: random walk'a yakın, dar aralıklı tahmin yönünde bir etki. Deneme 1 ve 4'teki iki hatanın (yavaş dönüş, dar aralık) ortak bir bileşeni olabilir.
+  - **Finans açısından önemli nüans:** Gerçek fiyatlar random walk'a çok yakın. Bu head gerçek veride yararlı bir ön kabul (prior) olabilir; sentetik AR(1)'de ise hataya yol açıyor. Yani "kötü head" değil, bizim test ettiğimiz rejime uymayan bir varsayım. Michel vd. de bazı head'ler kapatılınca performansın arttığını raporluyor.
+  - **Geri kalan etki dağıtık:** Diğer head'lerin etkisi küçük. Ölçeklemede birçok head anlamlı ama küçük etki gösteriyor, bazılarında mean ve zero ablation farklı yön veriyor (katman 0 head 3, katman 1 head 2). Bu, zero ablation'ın modeli dağılım dışına itmesiyle tutarlı; ölçeklemede mean ablation'a güveniyoruz.
+- **Sınırlama:** Sadece encoder self-attention; decoder ve cross-attention head'leri test edilmedi. Head'in **ne yaptığı** (hangi token'lara baktığı) henüz incelenmedi. 3 seed.
+- **Sonraki adım:** Katman 0 head 2'nin attention pattern'ine bakmak (son token'lara mı odaklanıyor?). Decoder cross-attention head ablation (Michel vd.: en kritik bileşen). Gerçek fiyat verisinde bu head kapatılınca tahmin kötüleşiyor mu?
+
 ---
 
 ## Genel özet (Sunum I için)
@@ -207,4 +227,5 @@ Not: Her değer için sadece 30 seri var; 0.1 civarındaki farklar gürültü ol
 - **Deneme 8–9 (probe, diğer iki kavram):** σ encoder'da neredeyse kusursuz okunuyor (doğruluk 0.995, rastgele model 0.75). Drift verinin izin verdiği kadar okunuyor (0.73, tavan 0.76, rastgele model 0.59). **Üç kavramın üçü de encoder'da temsil ediliyor.**
 - **Deneme 11 (causal, σ):** σ yönü aralığı genişletiyor (λ ≈ 0.5'te teoride), rastgele yön etkisiz → **yeterli**. σ silinince yüksek oynaklıkta aralık çöküyor → **gerekli**. Model σ'yu kullanıyor ama yetersiz ölçekliyor.
 - **Ana sonuç:** Okunabilirlik kullanımı göstermiyor; iki kavram iki farklı tablo veriyor. ρ: okunuyor, yeterli, gerekli değil. σ: okunuyor, yeterli, gerekli. Probe tek başına bu farkı göremezdi; ancak causal test gösterdi.
-- Sıradaki soru: Trend için causal test; σ bilgisinin kalan kısmı nereden geliyor (decoder'da probe); Mini / Small modellerde tekrar.
+- **Deneme 12 (head ablation, mekanik):** 16 encoder head'inden **katman 0, head 2** iki davranışı birden etkiliyor: kapatılınca ortalamaya dönüş teoriye geliyor (0.59 → 0.35) ve oynaklığa tepki artıyor (3.36 → 4.39). Bu, iki hatanın ortak bir bileşeni olabilir. Etkinin geri kalanı birçok head'e dağılmış.
+- Sıradaki soru: Bu head'in attention pattern'i; decoder cross-attention; trend için causal test; gerçek fiyat verisi.
