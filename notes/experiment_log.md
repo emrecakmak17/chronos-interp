@@ -87,6 +87,34 @@ Not: Her değer için sadece 30 seri var; 0.1 civarındaki farklar gürültü ol
 - **Sınırlama:** Probe yalnızca encoder'a bakıyor. Tahmini decoder üretiyor; bilgi decoder'a aktarılırken kayboluyor ya da decoder onu görmezden geliyor olabilir.
 - **Sonraki adım (Sunum II):** Causal test. (a) Encoder çıktısında ρ yönüne steering (Wiliński vd.) ve amnesic silme (INLP, Elazar vd.); kontrol: rastgele yön. (b) Decoder'da ρ okunabiliyor mu? Bilginin nerede kaybolduğunu bulmak.
 
+## Deneme 7 – exp7_causal – causal test: encoder'daki ρ bilgisi tahmini etkiliyor mu?
+- **Soru:** Encoder'da okunabilen ρ bilgisi decoder'ın tahminini nedensel olarak etkiliyor mu?
+- **Yöntem:** Encoder çıktısına (decoder'ın cross-attention ile okuduğu temsil) hook ile müdahale. Standardize AR(1) serileri, 100 test serisi, 30 örnek yol. Yönler ayrı serilerden hesaplandı. Tüm koşullarda aynı örnekleme seed'i (eşleştirilmiş karşılaştırma).
+  - A) **Steering** (Wiliński vd.): d = ort(ρ = 0.5) − ort(ρ = 1.0); ρ = 0.9 serilerinde her token'a λ·d eklendi.
+  - B) **Amnesic silme** (Elazar vd.): INLP ile ρ'yu okuyan 20 lineer yön çıkarıldı; ρ = 0.5 serileri.
+  - **Kontrol:** Aynı büyüklükte rastgele yön (A), aynı sayıda rastgele yön silme (B).
+- **Sonuç A (ρ = 0.9, reversion slope h = 10 / h = 30; teori 0.35 / 0.04):**
+  | λ | ρ yönü | rastgele yön |
+  |---|---|---|
+  | 0 | 0.51 / 0.37 | 0.51 / 0.37 |
+  | 0.5 | 0.36 / 0.24 | 0.52 / 0.33 |
+  | 1 | 0.25 / 0.18 | 0.53 / 0.29 |
+  | 2 | 0.17 / 0.13 | 0.50 / 0.25 |
+  | 4 | 0.16 / 0.12 | 0.21 / 0.18 |
+- **Sonuç B (ρ = 0.5, reversion slope h = 1 / 10 / 30; teori 0.50 / 0 / 0):**
+  | koşul | probe R² (ρ) | reversion slope |
+  |---|---|---|
+  | müdahale yok | 0.92 | 0.54 / 0.14 / 0.09 |
+  | INLP (20 yön silindi) | **−0.06** | 0.39 / 0.07 / 0.05 |
+  | rastgele 20 yön silindi | 0.92 | 0.53 / 0.14 / 0.11 |
+- **Yorum:**
+  - **Steering işe yarıyor ve yöne özgü:** ρ yönü eklendikçe tahmin ortalamaya doz-bağımlı olarak daha hızlı dönüyor; λ = 0.5'te h = 10 eğimi teoriye ulaşıyor (0.36 vs 0.35). Rastgele yön λ ≤ 2'de h = 10'u hiç değiştirmiyor. λ = 4'te rastgele yön de etki ediyor → çok büyük müdahale modeli genel olarak bozuyor, bu bölge yorumlanmamalı.
+  - Düzeltme kısmi: h = 30 eğimi 0.37 → 0.12'ye iniyor ama teoriye (0.04) ulaşmıyor; eğrinin şekli tam ρ^h değil.
+  - **Silme beklenen etkiyi yapmadı:** ρ bilgisi lineer olarak tamamen silindi (R² 0.92 → −0.06), ama model ortalamaya dönmeyi bırakmadı, hatta biraz daha hızlı döndü.
+  - **Birlikte:** ρ yönü tahmini değiştirmeye **yeterli** (güçlendirilince decoder tepki veriyor), ama model bu yöne normal davranışında **muhtaç değil**. Bu, Deneme 6'daki "bilgi var ama kullanılmıyor" bulgusuyla tutarlı. Makelov vd.'nin uyarısı geçerli: bir yöne müdahale ile davranışı değiştirebilmek, modelin o yönü normalde kullandığını kanıtlamaz.
+- **Sınırlamalar:** Tek seed, 100 seri; λ = 0'daki taban (0.51 / 0.37) Deneme 3'ten (0.70 / 0.62) farklı → örnekleme belirsizliği büyük, birden fazla seed ile güven aralığı gerekiyor. INLP havuzlanmış temsil üzerinde öğrenildi; token düzeyinde ya da doğrusal olmayan ρ bilgisi kalmış olabilir.
+- **Sonraki adım:** Birden fazla seed; token düzeyinde INLP; decoder'da ρ'nun okunabilirliği.
+
 ---
 
 ## Genel özet (Sunum I için)
@@ -94,4 +122,5 @@ Not: Her değer için sadece 30 seri var; 0.1 civarındaki farklar gürültü ol
 - Üç sistematik hata: (1) **yavaş mean reversion'ı random walk sanıyor**, (2) **yüksek oynaklıkta riski küçümsüyor**, (3) **güçlü trendi uzun vadede küçümsüyor.**
 - Deneme 1–3 zinciri gösterdi ki (1) tokenizasyon kaynaklı değil.
 - **Deneme 6 (probe):** Model ρ = 0.9 ile random walk'u içeride veri tavanında (%95.7) ayırt ediyor; kontroller şans seviyesinde. **Bilgi encoder'da var, tahmine yansımıyor.**
-- Sıradaki soru (causal): Bu bilgi tahmine neden yansımıyor, nerede kayboluyor, ve müdahale ile kullanılır hâle getirilebilir mi?
+- **Deneme 7 (causal):** ρ yönünü güçlendirmek (steering) tahmini teoriye doğru düzeltiyor, rastgele yön etkisiz → yön tahmini değiştirmeye **yeterli**. ρ'yu silmek ise davranışı bozmuyor → model normalde bu yöne **muhtaç değil**.
+- Sıradaki soru: Model normalde mean reversion için hangi bilgiyi kullanıyor, ve sonuçlar seed'ler arasında sağlam mı?
