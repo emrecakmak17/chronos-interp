@@ -150,6 +150,52 @@ Not: Her değer için sadece 30 seri var; 0.1 civarındaki farklar gürültü ol
   - Davranışla ilişkisi: drift'e dair belirsizlik büyük olduğu için tahmini sıfıra doğru çekmek kısmen makul (shrinkage). Ama drift = 0.2 (≈ 3 standart hata) veriden açıkça okunabilirken 0.12'ye çekilmesi bundan fazlası; bu kısım yine "biliyor ama tam kullanmıyor" ile tutarlı.
 - **Sınırlama:** Tek seed. Trend için causal test (steering) yapılmadı.
 
+## Deneme 10 – exp10_causal_seeds – Deneme 7, 5 seed ile
+- **Hipotez:** Deneme 7 tek seed'di ve λ = 0 tabanı Deneme 3'ten farklıydı; sonuçlar örnekleme şansı olabilir.
+- **Değişiklik:** Aynı protokol, 5 seed (0–4). Her seed'de yön verisi, test serileri, rastgele yön, INLP verisi ve tahmin örneklemesi yeniden çekildi. λ = 4 çıkarıldı (Deneme 7'de rastgele yön de etkiliydi, yorumlanamaz).
+- **Sonuç A (ρ = 0.9, reversion slope h = 10 / h = 30, ortalama ± std; teori 0.35 / 0.04):**
+  | λ | ρ yönü | rastgele yön |
+  |---|---|---|
+  | 0 | 0.58 ±0.05 / 0.44 ±0.05 | 0.58 ±0.05 / 0.44 ±0.05 |
+  | 0.5 | 0.44 ±0.04 / 0.30 ±0.03 | 0.62 ±0.07 / 0.46 ±0.10 |
+  | 1 | 0.30 ±0.03 / 0.19 ±0.02 | 0.65 ±0.10 / 0.46 ±0.15 |
+  | 2 | 0.16 ±0.02 / 0.11 ±0.03 | 0.68 ±0.14 / 0.48 ±0.23 |
+- **Sonuç B (ρ = 0.5, reversion slope h = 1 / 10 / 30; teori 0.50 / 0 / 0):**
+  | koşul | probe R² (ρ) | slope |
+  |---|---|---|
+  | müdahale yok | 0.93 | 0.53 ±0.01 / 0.09 ±0.03 / 0.07 ±0.03 |
+  | INLP (20 yön) | **−0.05** ±0.01 | 0.38 ±0.07 / 0.11 ±0.07 / 0.06 ±0.03 |
+  | rastgele 20 yön | 0.93 | 0.47 ±0.05 / 0.09 ±0.03 / 0.07 ±0.02 |
+  Eşleştirilmiş fark (INLP − normal, h = 1): −0.15 ±0.07.
+- **Yorum:**
+  - Steering sonucu sağlam: ρ yönü eğimi doz-bağımlı ve küçük std ile düşürüyor; rastgele yön düşürmüyor. **Düzeltme:** Deneme 7'deki "λ = 0.5'te teoriye ulaşıyor" seed 0'a özgüydü; ortalamada teori (0.35) λ = 0.5 ile 1 arasında geçiliyor.
+  - Silme sonucu sağlam: ρ bilgisi her seed'de tamamen siliniyor ama model ortalamaya dönmeyi bırakmıyor (h = 10, 30 değişmiyor). Nüans: h = 1'de model teoriden uzaklaşıp daha hızlı dönüyor (0.53 → 0.38; rastgele silme 0.47). ρ bilgisi dönmenin kendisi için gerekli değil, ama ilk adımın kalibrasyonunda küçük bir rolü var.
+- **Sınırlama:** 5 seed, 100 seri; λ = 0 tabanı (0.58) Deneme 3'ten (0.70) hâlâ farklı (farklı seri sayısı ve örnek sayısı).
+
+## Deneme 11 – exp11_steer_volatility – causal test: encoder'daki σ bilgisi tahmin aralığını etkiliyor mu?
+- **Hipotez:** Deneme 8'de σ encoder'da %99.5 okunuyordu. ρ'daki gibi "yeterli ama gerekli değil" mi?
+- **Değişiklik:** Deneme 7 protokolünün σ versiyonu. Seviye 100, standardizasyon yok, 3 seed. A) Steering: d = ort(σ = 4) − ort(σ = 2), σ = 2 serilerine λ·d. B) INLP: log σ'yu okuyan 20 yön silindi; σ = 1 ve σ = 4 serilerinde aralık ölçüldü. Metrik: aralık oranı = %10–%90 genişliği / (2·1.2816·σ·√h), teori 1.
+- **Sonuç A (σ = 2, aralık oranı h = 10 / h = 30):**
+  | λ | σ yönü | rastgele yön |
+  |---|---|---|
+  | 0 | 0.81 ±0.01 / 0.80 ±0.02 | 0.81 / 0.80 |
+  | 0.5 | **0.95** ±0.01 / **0.94** ±0.01 | 0.80 / 0.79 |
+  | 1 | 1.14 ±0.01 / 1.13 ±0.03 | 0.79 / 0.78 |
+  | 2 | 1.63 ±0.04 / 1.59 ±0.08 | 0.79 / 0.78 |
+  Referans: müdahalesiz σ = 4 serilerinin aralığı (σ = 2 teorisine göre) 1.62 / 1.56.
+- **Sonuç B (h = 10 / h = 30):**
+  | koşul | probe R² (log σ) | oran σ = 1 | oran σ = 4 | genişlik σ4/σ1 (teori 4) |
+  |---|---|---|---|---|
+  | müdahale yok | 0.98 | 0.92 / 0.97 | 0.78 / 0.75 | 3.39 / 3.12 |
+  | INLP (20 yön) | **−0.06** | 0.97 / 0.93 | **0.47 / 0.43** | **1.96 / 1.86** |
+  | rastgele 20 yön | 0.98 | 0.89 / 0.92 | 0.73 / 0.70 | 3.31 / 3.05 |
+- **Yorum:**
+  - **Steering çok temiz:** σ yönü aralığı doz-bağımlı genişletiyor; λ ≈ 0.5'te aralık teoriye ulaşıyor (0.81 → 0.95). Rastgele yön λ = 2'de bile hiçbir şey yapmıyor. Küçük bir müdahale "yüksek riskte riski küçümseme" hatasını düzeltiyor.
+  - **Silme davranışı bozuyor (ρ'dan farklı!):** σ bilgisi silinince yüksek oynaklıklı serinin aralığı çöküyor (σ = 4 oranı 0.78 → 0.47), σ4/σ1 ölçeklemesi 3.4'ten 2.0'a iniyor. Rastgele silme etkisiz. σ = 1 serisi etkilenmiyor: INLP temsili eğitim verisinin merkezine (σ ≈ 1) çektiği için beklenen bu.
+  - **Sonuç:** σ yönü hem **yeterli** hem (kısmen) **gerekli** → model σ bilgisini normalde gerçekten kullanıyor. Ölçekleme silindikten sonra 1'e değil 2'ye iniyor: σ bilgisinin bir kısmı başka yerden geliyor (muhtemelen decoder'ın kendi ürettiği token'lar ya da doğrusal olmayan bilgi).
+  - **ρ ile karşılaştırma:** ρ bilgisi okunuyor ama model ona muhtaç değil; σ bilgisi okunuyor ve model ona muhtaç. σ'daki hata "kullanmamak" değil, **yetersiz ölçeklemek** (σ4/σ1 = 3.4, teori 4).
+- **Sınırlama:** 3 seed. Müdahalesiz aralık oranları Deneme 4'ten ~0.1 farklı (σ = 4: 0.75 vs 0.66; farklı seriler, 30 vs 50 örnek yol). Bu yüzden karşılaştırmalar aynı deney içinde, eşleştirilmiş yapıldı.
+
 ---
 
 ## Genel özet (Sunum I için)
@@ -157,6 +203,8 @@ Not: Her değer için sadece 30 seri var; 0.1 civarındaki farklar gürültü ol
 - Üç sistematik hata: (1) **yavaş mean reversion'ı random walk sanıyor**, (2) **yüksek oynaklıkta riski küçümsüyor**, (3) **güçlü trendi uzun vadede küçümsüyor.**
 - Deneme 1–3 zinciri gösterdi ki (1) tokenizasyon kaynaklı değil.
 - **Deneme 6 (probe):** Model ρ = 0.9 ile random walk'u içeride veri tavanında (%95.7) ayırt ediyor; kontroller şans seviyesinde. **Bilgi encoder'da var, tahmine yansımıyor.**
-- **Deneme 7 (causal):** ρ yönünü güçlendirmek (steering) tahmini teoriye doğru düzeltiyor, rastgele yön etkisiz → yön tahmini değiştirmeye **yeterli**. ρ'yu silmek ise davranışı bozmuyor → model normalde bu yöne **muhtaç değil**.
-- **Deneme 8–9 (probe, diğer iki kavram):** σ encoder'da neredeyse kusursuz okunuyor (doğruluk 0.995, rastgele model 0.75). Drift verinin izin verdiği kadar okunuyor (0.73, tavan 0.76, rastgele model 0.59). **Üç kavramın üçü de encoder'da temsil ediliyor; üç davranış hatası da bilginin eksikliğinden değil, kullanımından kaynaklanıyor gibi.**
-- Sıradaki soru: Bilgi decoder'a giderken nerede kayboluyor; sonuçlar seed'ler arasında sağlam mı; σ ve trend için de steering işe yarıyor mu?
+- **Deneme 7 → 10 (causal, ρ, 5 seed):** ρ yönünü güçlendirmek tahmini teoriye doğru düzeltiyor, rastgele yön etkisiz → **yeterli**. ρ'yu silmek ortalamaya dönmeyi bozmuyor (sadece ilk adımı hafif kaydırıyor) → model normalde bu yöne **muhtaç değil**.
+- **Deneme 8–9 (probe, diğer iki kavram):** σ encoder'da neredeyse kusursuz okunuyor (doğruluk 0.995, rastgele model 0.75). Drift verinin izin verdiği kadar okunuyor (0.73, tavan 0.76, rastgele model 0.59). **Üç kavramın üçü de encoder'da temsil ediliyor.**
+- **Deneme 11 (causal, σ):** σ yönü aralığı genişletiyor (λ ≈ 0.5'te teoride), rastgele yön etkisiz → **yeterli**. σ silinince yüksek oynaklıkta aralık çöküyor → **gerekli**. Model σ'yu kullanıyor ama yetersiz ölçekliyor.
+- **Ana sonuç:** Okunabilirlik kullanımı göstermiyor; iki kavram iki farklı tablo veriyor. ρ: okunuyor, yeterli, gerekli değil. σ: okunuyor, yeterli, gerekli. Probe tek başına bu farkı göremezdi; ancak causal test gösterdi.
+- Sıradaki soru: Trend için causal test; σ bilgisinin kalan kısmı nereden geliyor (decoder'da probe); Mini / Small modellerde tekrar.
