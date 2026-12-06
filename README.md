@@ -1,24 +1,65 @@
-# Chronos mean reversion'ı (ortalamaya dönüş) gerçekten kullanıyor mu? Bir mechanistic interpretability çalışması
+# Chronos biliyor mu, kullanıyor mu? Bir zaman serisi foundation model'inde mekanik yorumlanabilirlik
 
 MYZ 310E – Fizikte Makine Öğrenmesi, Güz 2026 · Muhammed Emre Çakmak
 
 ## Araştırma sorusu
-Amazon'un Chronos'u gibi zaman serisi foundation model'leri finans gibi yüksek riskli alanlarda tahmin için kullanılıyor.
-Önceki çalışmalar (*On the Internal Semantics of TSFMs*, 2025), AR(1) mean reversion (ortalamaya dönüş) ve random walk (rastgele yürüyüş) gibi kavramların
-Chronos'un hidden state'lerinden **lineer olarak okunabildiğini** (probe) gösterdi. Ama okunabilen bilgi, **kullanılan** bilgi değildir.
+Amazon'un **Chronos** modeli gibi zaman serisi foundation model'leri, finans gibi riskin önemli olduğu alanlarda tahmin için kullanılıyor.
+Önceki çalışmalar (Pandey vd., 2025) trend, volatility (oynaklık) ve mean reversion (ortalamaya dönüş) gibi kavramların
+Chronos'un hidden representation'ından (gizli temsil) **lineer olarak okunabildiğini** gösterdi. Ama okunabilen bilgi, **kullanılan** bilgi demek değil.
 
-**Soru:** Chronos, tahmin yaparken mean reversion (ortalamaya dönüş) hızının (ρ) iç temsilini nedensel olarak (causally) kullanıyor mu?
+**Soru:** Chronos bu üç kavramı içeride temsil ediyor mu, ve tahmin yaparken bu bilgiyi gerçekten kullanıyor mu? Kullanıyorsa, hangi bileşen?
 
-## Plan
-1. **Davranış (baseline):** Chronos AR(1) serilerini doğru tahmin ediyor mu? Modelin reversion slope'u (geri dönüş eğimi) teorik ρ^h ile karşılaştırılır.
-2. **Probing:** ρ, encoder activation'larından okunabiliyor mu? Kontrol: karıştırılmış etiketler (control task).
-3. **Causal test:** Activation patching. Seriler arasında ρ temsilini değiştirip tahminin buna göre değişip değişmediğine bakılır.
+## Yöntem
+Sentetik seriler (AR(1), random walk, drift'li random walk) kullanılıyor, çünkü doğru tahmin teoriden belli: reversion slope = ρ^h, aralık ∝ σ√h, eğim = drift.
+Model: `amazon/chronos-t5-tiny` (8M parametre, 4 encoder katmanı × 4 attention head).
+
+| Adım | Soru | Yöntem | Kontroller |
+|---|---|---|---|
+| 1. Davranış | Model nerede hata yapıyor? | Tahmini teoriyle karşılaştırma | Seviye, standardizasyon |
+| 2. Probe (correlation) | Bilgi içeride okunuyor mu? | Lineer probe, katman katman | Karışık etiket, rastgele ağırlıklı model, veri tavanı |
+| 3. Steering (manipulation) | Yön tahmini değiştirmeye yeterli mi? | h ← h + λd | Aynı büyüklükte rastgele yön |
+| 4. Concept erasure (termination) | Model bu bilgiye muhtaç mı? | INLP ile yönleri çıkarma | Rastgele yön çıkarma |
+| 5. Head ablation (bottom-up) | Hangi bileşen? | 16 encoder head'ini tek tek kapatma | mean ve zero ablation, 3 seed |
+| 6. Attention pattern | O bileşen neye bakıyor? | Attention ağırlıkları | Düzgün dağılım |
+
+Adım 2–4 Representation Engineering'in (Zou vd., 2023) correlation / manipulation / termination çerçevesine karşılık geliyor.
+
+## Ana bulgular
+- **Davranış:** Model kolay durumlarda doğru, zor durumlarda sistematik olarak yanlış: ρ = 0.9'da ortalamaya dönüşü küçümsüyor (30 adım sonra eğim 0.80, teori 0.04), yüksek oynaklıkta riski küçümsüyor (σ = 4'te doğru aralığın %66'sı), güçlü trendi küçümsüyor. Bu hatalar tokenizasyondan kaynaklanmıyor (Deneme 1–5).
+- **Probe:** Üç kavram da encoder'da okunuyor: ρ %95.7 (veri tavanında), σ %99.5 (rastgele model %75), drift %73 (veri tavanı %76) (Deneme 6, 8, 9).
+- **Causal test, iki farklı tablo:**
+  - **ρ:** steering ile tahmin teoriye çekilebiliyor (yeterli), ama bilgi çıkarılınca model yine ortalamaya dönüyor (gerekli değil) (Deneme 7, 10; 5 seed).
+  - **σ:** steering aralığı doğru genişliğe getiriyor (yeterli), bilgi çıkarılınca yüksek riskte aralık çöküyor (gerekli). Model σ'yu kullanıyor ama yetersiz ölçekliyor: 3.4×, teori 4× (Deneme 11).
+  - Probe bu iki kavramı ayırt edemedi; ancak causal test ayırdı. **Okunabilmek, kullanılmak demek değil.**
+- **Mekanik:** Encoder'daki 16 head'den **katman 0, head 2** kapatılınca model ortalamaya teorideki hızla dönüyor (slope 0.59 → 0.35) ve oynaklığa daha güçlü tepki veriyor (3.36 → 4.39): iki hatanın ortak bir bileşeni (Deneme 12). Bu head son değere değil, **yakın komşularına** bakan yerel bir head (ortalama uzaklık 8 token); 16 head'de yerellik ile ablation etkisi korelasyonlu (Spearman 0.68–0.74, p < 0.005) (Deneme 13).
+
+## Dosyalar
+| Dosya | Deneme | Ne yapıyor |
+|---|---|---|
+| `run_experiment.py` | 1–5 | Davranış: mean reversion, oynaklık, trend tahminleri (başta `ACTIVE` seçilir) |
+| `probe.py` | 6 | ρ için katman katman lineer probe |
+| `causal.py` | 7 | ρ steering + INLP (tek seed) |
+| `probe_concepts.py` | 8–9 | σ ve drift için probe (`ACTIVE = "volatility"` / `"trend"`) |
+| `causal_seeds.py` | 10 | Deneme 7, 5 seed ile |
+| `steer_volatility.py` | 11 | σ steering + INLP, 3 seed |
+| `head_ablation.py` | 12 | 16 encoder head'i için mean / zero ablation, 3 seed |
+| `attn_pattern.py` | 13 | Head'lerin attention deseni (yerellik, son değerlere odak, entropi) |
+
+Grafikler `results/figures/`, sayılar `results/` klasörüne kaydedilir. causal_seeds, steer_volatility, head_ablation ve attn_pattern, `causal.py`'deki fonksiyonları kullanır; aynı klasörde çalıştırılmalı.
 
 ## Çalıştırma
-1. `requirements.txt` içindeki paketleri kur (PyCharm: *Settings → Project → Python Interpreter*, ya da terminalde `pip install -r requirements.txt`).
-2. `run_experiment.py` dosyasını çalıştır.
-
-Her denemede `run_experiment.py` dosyasının başındaki `CONFIG`'i değiştir. Grafikler `results/figures/`, sayılar `results/` klasörüne kaydedilir.
+1. `requirements.txt` içindeki paketleri kur (PyCharm: *Settings → Project → Python Interpreter*, ya da `pip install -r requirements.txt`).
+2. İlgili dosyayı çalıştır (PyCharm: sağ tık → Run). Ayarlar her dosyanın başındaki `CONFIG` sözlüğünde.
 
 ## Kayıtlar
-Her deneme [`notes/experiment_log.md`](notes/experiment_log.md) dosyasına, makale notları [`notes/papers.md`](notes/papers.md) dosyasına yazılır.
+- [`notes/experiment_log.md`](notes/experiment_log.md): her denemenin hipotezi, değişikliği, sonucu, yorumu ve sınırlamaları (Deneme 1–13).
+- [`notes/papers.md`](notes/papers.md): okunan 10 makalenin notları ve projeye bağlantıları.
+
+## Sınırlamalar
+Küçük model (Tiny), sentetik veri, 3–5 seed. Müdahaleler encoder'da; decoder ve cross-attention henüz incelenmedi. Trend için causal test yapılmadı.
+Deneme 13'teki yerellik bulgusu 16 head üzerinde bir korelasyon.
+
+## Sonraki adımlar
+Global head'lerin ters etkisi · activation patching ile yerel → global bilgi akışı · decoder cross-attention ablation · gerçek fiyat verisinde tekrar.
+
+Kod iskeleti Claude (Anthropic) yardımıyla yazıldı; deney tasarımı, çalıştırma ve yorum bana ait.
