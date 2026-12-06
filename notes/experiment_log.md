@@ -216,6 +216,29 @@ Not: Her değer için sadece 30 seri var; 0.1 civarındaki farklar gürültü ol
 - **Sınırlama:** Sadece encoder self-attention; decoder ve cross-attention head'leri test edilmedi. Head'in **ne yaptığı** (hangi token'lara baktığı) henüz incelenmedi. 3 seed.
 - **Sonraki adım:** Katman 0 head 2'nin attention pattern'ine bakmak (son token'lara mı odaklanıyor?). Decoder cross-attention head ablation (Michel vd.: en kritik bileşen). Gerçek fiyat verisinde bu head kapatılınca tahmin kötüleşiyor mu?
 
+## Deneme 13 – exp13_attn_pattern – katman 0, head 2 neye bakıyor?
+- **Hipotez:** k0h2 tahmini random walk'a çektiğine göre belki son değere bakıyor ("son değeri kopyala").
+- **Değişiklik:** Müdahale yok; encoder attention ağırlıkları okundu (eager attention). Standardize AR(1) ρ = 0.9 ve random walk, 100 seri. Her head için: son 5 değere giden attention payı, attention ağırlıklı ortalama uzaklık |i − j|, aynı değere (± 2 bin) odak (rastgele beklentiye oran), entropi. Karşılaştırma: düzgün dağılımda son 5 pay = %2.5, uzaklık ≈ 67, entropi = 5.30.
+- **Sonuç (AR(1) ρ = 0.9):**
+  | head | son 5 değere | ort. uzaklık | aynı değer (×) | entropi |
+  |---|---|---|---|---|
+  | **k0h2** | %2.0 | **8.2** | 1.03 | 3.00 |
+  | k1h2 | %2.3 | 9.1 | 1.84 | 3.13 |
+  | k2h2 | %2.4 | 9.2 | 2.09 | 3.14 |
+  | k3h2 | %1.3 | 5.5 | 2.32 | 2.20 |
+  | k0h0 | %1.6 | 30.4 | **22.88** | 3.31 |
+  | diğerleri | %1.4–2.9 | 29–60 | 1.1–3.8 | 2.5–4.8 |
+  Random walk'ta tablo benzer (k0h2: uzaklık 8.9, entropi 3.05).
+- **Head ablation ile birleştirme (Deneme 12b, 16 head):** Ortalama attention uzaklığı ile Δslope arasında güçlü korelasyon: mean ablation Spearman ρ = 0.68 (p = 0.004), zero ablation ρ = 0.74 (p < 0.001). Uzaklığı < 10 olan 4 head'in (hepsi "h2" sütunu) ortalama Δslope'u −0.10, diğer 12 head'inki −0.01.
+- **Yorum:**
+  - Hipotez **yanlış çıktı:** k0h2 son değere özel olarak bakmıyor (%2.0, düzgünden bile az).
+  - k0h2 bir **yerel (local) head:** her token, yaklaşık ±8 komşusuna bakıyor (e^3 ≈ 20 token'a yayılmış). Yani serinin yerel bir hareketli ortalamasını (local smoothing) hesaplıyor gibi.
+  - **Mekanik hikâye (hipotez):** Yerel head'ler "seri şu an nerede" bilgisini öne çıkarıyor; bu kalıcılık (persistence) demek, yani random walk'a benzer tahmin. Uzak bakan (global) head'ler ise serinin uzun dönem ortalamasını görebiliyor; ortalamaya dönüş için gereken bilgi bu. Yerel head'ler kapatılınca denge globale kayıyor ve model ortalamaya daha hızlı dönüyor.
+  - Bu bir korelasyon (16 head), nedensellik değil; ama ablation (nedensel) + attention pattern (betimsel) birlikte tutarlı bir tablo veriyor.
+  - Yan bulgu: k0h0 bir **"aynı değeri bul" head'i** (23× rastgele beklenti); bir tür eşleştirme / kopyalama head'i.
+- **Sınırlama:** Ortalama attention davranışı tam açıklamaz (head'in yazdığı vektör de önemli). Korelasyon 16 head üzerinde.
+- **Sonraki adım:** Global head'leri (k0h3, k3h3) kapatınca ters etki (daha yavaş dönüş) bekleniyor; activation patching ile yerel → global bilgi akışını izlemek.
+
 ---
 
 ## Genel özet (Sunum I için)
@@ -228,4 +251,5 @@ Not: Her değer için sadece 30 seri var; 0.1 civarındaki farklar gürültü ol
 - **Deneme 11 (causal, σ):** σ yönü aralığı genişletiyor (λ ≈ 0.5'te teoride), rastgele yön etkisiz → **yeterli**. σ silinince yüksek oynaklıkta aralık çöküyor → **gerekli**. Model σ'yu kullanıyor ama yetersiz ölçekliyor.
 - **Ana sonuç:** Okunabilirlik kullanımı göstermiyor; iki kavram iki farklı tablo veriyor. ρ: okunuyor, yeterli, gerekli değil. σ: okunuyor, yeterli, gerekli. Probe tek başına bu farkı göremezdi; ancak causal test gösterdi.
 - **Deneme 12 (head ablation, mekanik):** 16 encoder head'inden **katman 0, head 2** iki davranışı birden etkiliyor: kapatılınca ortalamaya dönüş teoriye geliyor (0.59 → 0.35) ve oynaklığa tepki artıyor (3.36 → 4.39). Bu, iki hatanın ortak bir bileşeni olabilir. Etkinin geri kalanı birçok head'e dağılmış.
-- Sıradaki soru: Bu head'in attention pattern'i; decoder cross-attention; trend için causal test; gerçek fiyat verisi.
+- **Deneme 13 (attention pattern):** k0h2 son değere değil, yakın komşularına bakıyor (ort. uzaklık 8, düzgün dağılımda 67): yerel bir smoothing head'i. 16 head'de, ne kadar yerel bakıyorsa kapatılınca ortalamaya dönüş o kadar hızlanıyor (Spearman 0.68–0.74, p < 0.005). Hipotez: yerel head'ler tahmini kalıcılığa (random walk), global head'ler ortalamaya çekiyor.
+- Sıradaki soru: Global head'ler ters etki yapıyor mu; decoder cross-attention; trend için causal test; gerçek fiyat verisi.
