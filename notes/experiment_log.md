@@ -243,17 +243,17 @@ Not: Her değer için sadece 30 seri var; 0.1 civarındaki farklar gürültü ol
 - **Hipotez:** k0h2 sentetik veride tahmini random walk'a ve dar aralığa çekiyor. Gerçek fiyatlar random walk'a yakın olduğu için bu head gerçek veride yararlı olabilir; kapatılınca tahmin kötüleşmeli. Ortalamaya dönen bir seride (VIX) ise kapatmak tahmini iyileştirebilir.
 - **Değişiklik:** Gerçek günlük kapanış verisi (yfinance, 2012–2025): SPY (S&P 500 ETF), AAPL, XU100.IS (BIST 100), EURUSD=X, ^VIX. Her seride 60 rastgele pencere, 200 gün geçmiş → 10 gün sonrası. Dört koşul: normal, k0h2 mean ablation, k0h2 zero ablation, k0h1 mean ablation (kontrol). Metrikler: göreli hata (MAE / "son değeri tekrar et" tahmininin MAE'si; < 1 daha iyi), %10–90 aralığının kapsaması (ideal %80). Tek seed.
 - **Sonuç, kapsama:**
-  | seri | normal | k0h2 kapalı | k0h1 kapalı (kontrol) |
+  | seri | normal | k0h2 mean | k0h1 mean (kontrol) |
   |---|---|---|---|
   | SPY | %74.0 | %53.5 | %75.0 |
   | AAPL | %73.2 | %58.3 | %70.5 |
   | BIST 100 | %71.8 | %54.2 | %70.2 |
   | EUR/USD | %70.3 | %61.2 | %70.5 |
   | VIX | %69.5 | %51.3 | %70.7 |
-  (k0h2 kapalı sütunu grafikteki değer; zero ablation'da kapsama %41–61, mean ablation'da %51–61.)
-- **Sonuç, göreli hata:** Normalde 0.96–1.08 (model son değer tahminine ancak yetişiyor). k0h2 zero ablation 5 serinin 5'inde kötüleştiriyor (1.11–1.30). k0h2 mean ablation SPY (0.964 → 1.066) ve BIST (0.995 → 1.261) için belirgin kötüleştiriyor, diğer üç seride fark küçük. VIX'te kapatmak iyileştirmiyor; normal model de VIX'te son değerden kötü (1.08).
+  k0h2 zero ablation'da kapsama %41–54 (SPY 41, AAPL 43, BIST 53, EUR/USD 43, VIX 54). Yani k0h2 kapatılınca (iki yöntemle) kapsama %41–61.
+- **Sonuç, göreli hata:** Normalde 0.96–1.08 (model son değer tahminine ancak yetişiyor). k0h2 zero ablation 5 serinin 5'inde kötüleştiriyor (1.11–1.29). **Ama kontrol head (k0h1 mean) de hatayı ±0.07 oynatıyor** (ör. EUR/USD 1.07 → 1.14, AAPL 1.08 → 1.03); yani mean ablation'daki küçük farklar gürültü düzeyinde, BIST'teki +0.26 hariç. k0h2 mean ablation SPY (0.964 → 1.066) ve BIST (0.995 → 1.261) için belirgin kötüleştiriyor, diğer üç seride fark küçük. VIX'te kapatmak iyileştirmiyor; normal model de VIX'te son değerden kötü (1.08).
 - **Yorum:**
-  - Hipotezin ilk kısmı **destekleniyor:** k0h2 gerçek veride **risk kalibrasyonu için gerekli.** Kapatılınca model 5 seride de aşırı emin oluyor (kapsama 15–20 puan düşüyor); kontrol head'i etkisiz.
+  - Hipotezin ilk kısmı **destekleniyor:** k0h2 gerçek veride **risk kalibrasyonu için gerekli.** Kapatılınca model 5 seride de aşırı emin oluyor (kapsama 10–33 puan düşüyor); kontrol head'i etkisiz.
   - Model gerçek veride de riski hafifçe küçümsüyor (%70–74 < %80): sentetikteki oynaklık bulgusuyla tutarlı.
   - VIX hipotezi **desteklenmedi:** k0h2'yi kapatmak ortalamaya dönen gerçek seride tahmini düzeltmiyor. Model VIX'in ortalamaya dönüşünü de kullanmıyor gibi (sentetikteki ρ = 0.9 hatasıyla tutarlı).
   - Nüans: sentetikte k0h2 kapatılınca σ = 4 / σ = 1 aralık **oranı** artıyordu; burada aralıkların **mutlak** genişliği daralıyor. İkisi farklı ölçüler, çelişmiyor.
@@ -274,5 +274,5 @@ Not: Her değer için sadece 30 seri var; 0.1 civarındaki farklar gürültü ol
 - **Ana sonuç:** Okunabilirlik kullanımı göstermiyor; iki kavram iki farklı tablo veriyor. ρ: okunuyor, yeterli, gerekli değil. σ: okunuyor, yeterli, gerekli. Probe tek başına bu farkı göremezdi; ancak causal test gösterdi.
 - **Deneme 12 (head ablation, mekanik):** 16 encoder head'inden **katman 0, head 2** iki davranışı birden etkiliyor: kapatılınca ortalamaya dönüş teoriye geliyor (0.59 → 0.35) ve oynaklığa tepki artıyor (3.36 → 4.39). Bu, iki hatanın ortak bir bileşeni olabilir. Etkinin geri kalanı birçok head'e dağılmış.
 - **Deneme 13 (attention pattern):** k0h2 son değere değil, yakın komşularına bakıyor (ort. uzaklık 8, düzgün dağılımda 67): yerel bir smoothing head'i. 16 head'de, ne kadar yerel bakıyorsa kapatılınca ortalamaya dönüş o kadar hızlanıyor (Spearman 0.68–0.74, p < 0.005). Hipotez: yerel head'ler tahmini kalıcılığa (random walk), global head'ler ortalamaya çekiyor.
-- **Deneme 14 (gerçek veri):** SPY, AAPL, BIST 100, EUR/USD, VIX'te k0h2 kapatılınca %10–90 aralığının kapsaması %70–74'ten %51–61'e düşüyor (model aşırı emin); kontrol head etkisiz. Sentetikte hataya katkı yapan head, gerçek veride **risk kalibrasyonu için gerekli.** VIX'te kapatmak tahmini iyileştirmiyor.
+- **Deneme 14 (gerçek veri):** SPY, AAPL, BIST 100, EUR/USD, VIX'te k0h2 kapatılınca %10–90 aralığının kapsaması %70–74'ten %41–61'e düşüyor (model aşırı emin); kontrol head kapsamaya etkisiz. Sentetikte hataya katkı yapan head, gerçek veride **risk kalibrasyonu için gerekli.** VIX'te kapatmak tahmini iyileştirmiyor.
 - Sıradaki soru: Global head'ler ters etki yapıyor mu; decoder cross-attention; trend için causal test; daha büyük Chronos modelleri.

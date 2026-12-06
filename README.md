@@ -33,7 +33,7 @@ Adım 2–4 Representation Engineering'in (Zou vd., 2023) correlation / manipula
   - **σ:** steering aralığı doğru genişliğe getiriyor (yeterli), bilgi çıkarılınca yüksek riskte aralık çöküyor (gerekli). Model σ'yu kullanıyor ama yetersiz ölçekliyor: 3.4×, teori 4× (Deneme 11).
   - Probe bu iki kavramı ayırt edemedi; ancak causal test ayırdı. **Okunabilmek, kullanılmak demek değil.**
 - **Mekanik:** Encoder'daki 16 head'den **katman 0, head 2** kapatılınca model ortalamaya teorideki hızla dönüyor (slope 0.59 → 0.35) ve oynaklığa daha güçlü tepki veriyor (3.36 → 4.39): iki hatanın ortak bir bileşeni (Deneme 12). Bu head son değere değil, **yakın komşularına** bakan yerel bir head (ortalama uzaklık 8 token); 16 head'de yerellik ile ablation etkisi korelasyonlu (Spearman 0.68–0.74, p < 0.005) (Deneme 13).
-- **Gerçek veri:** SPY, AAPL, BIST 100, EUR/USD ve VIX'te k0h2 kapatılınca %10–90 aralığının kapsaması %70–74'ten %51–61'e düşüyor (model aşırı emin); komşu head'i kapatmak etkisiz. Sentetik veride hataya katkı yapan head, gerçek veride **risk kalibrasyonu için gerekli** (Deneme 14).
+- **Gerçek veri:** SPY, AAPL, BIST 100, EUR/USD ve VIX'te k0h2 kapatılınca %10–90 aralığının kapsaması %70–74'ten %41–61'e düşüyor (model aşırı emin); komşu head'i kapatmak etkisiz. Sentetik veride hataya katkı yapan head, gerçek veride **risk kalibrasyonu için gerekli** (Deneme 14).
 
 ## Dosyalar
 | Dosya | Deneme | Ne yapıyor |
