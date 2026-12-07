@@ -56,6 +56,7 @@ Grafikler `results/figures/`, sayılar `results/` klasörüne kaydedilir. causal
 
 ## Kayıtlar
 - [`notes/experiment_log.md`](notes/experiment_log.md): her denemenin hipotezi, değişikliği, sonucu, yorumu ve sınırlamaları (Deneme 1–14).
+- [`presentation/sunum.pdf`](presentation/sunum.pdf): Sunum I+II slaytları (23 slayt).
 - [`notes/papers.md`](notes/papers.md): okunan 10 makalenin notları ve projeye bağlantıları.
 
 ## Sınırlamalar
